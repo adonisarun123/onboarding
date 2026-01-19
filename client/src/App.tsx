@@ -9,6 +9,8 @@ import HandbookSection from "./pages/HandbookSection";
 import Dashboard from "./pages/Dashboard";
 import AdminPanel from "./pages/AdminPanel";
 import Analytics from "./pages/Analytics";
+import Invitations from "./pages/Invitations";
+import InviteAccept from "./pages/InviteAccept";
 
 function Router() {
   return (
@@ -18,6 +20,8 @@ function Router() {
       <Route path={"/handbook/:slug"} component={HandbookSection} />
       <Route path={"/admin"} component={AdminPanel} />
       <Route path={"/admin/analytics"} component={Analytics} />
+      <Route path={"/admin/invitations"} component={Invitations} />
+      <Route path={"/invite/:token"} component={InviteAccept} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

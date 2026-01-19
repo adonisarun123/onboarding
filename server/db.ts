@@ -285,3 +285,88 @@ export async function getRecentActivity(limit: number = 50) {
     .orderBy(desc(analyticsEvents.createdAt))
     .limit(limit);
 }
+
+// Invitation Management
+import { invitations } from "../drizzle/schema";
+import { nanoid } from "nanoid";
+
+export async function createInvitation(data: {
+  email: string;
+  invitedBy: number;
+  expiresInDays?: number;
+}): Promise<{ id: number; token: string }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const token = nanoid(32);
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + (data.expiresInDays ?? 7));
+
+  const result = await db.insert(invitations).values({
+    email: data.email,
+    invitationToken: token,
+    invitedBy: data.invitedBy,
+    expiresAt,
+    status: "pending",
+  });
+
+  return {
+    id: Number(result[0].insertId),
+    token,
+  };
+}
+
+export async function getInvitationByToken(token: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(invitations)
+    .where(eq(invitations.invitationToken, token))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAllInvitations() {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(invitations).orderBy(desc(invitations.createdAt));
+}
+
+export async function acceptInvitation(token: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db
+    .update(invitations)
+    .set({
+      status: "accepted",
+      acceptedAt: new Date(),
+    })
+    .where(eq(invitations.invitationToken, token));
+}
+
+export async function deleteInvitation(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(invitations).where(eq(invitations.id, id));
+}
+
+export async function getInvitationStats() {
+  const db = await getDb();
+  if (!db) return { total: 0, pending: 0, accepted: 0, expired: 0 };
+
+  const allInvitations = await db.select().from(invitations);
+  const now = new Date();
+
+  return {
+    total: allInvitations.length,
+    pending: allInvitations.filter(i => i.status === "pending" && new Date(i.expiresAt) > now).length,
+    accepted: allInvitations.filter(i => i.status === "accepted").length,
+    expired: allInvitations.filter(i => i.status === "pending" && new Date(i.expiresAt) <= now).length,
+  };
+}

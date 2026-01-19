@@ -228,6 +228,98 @@ export const appRouter = router({
       };
     }),
   }),
+
+  invitations: router({
+    // Admin: Get all invitations
+    getAll: adminProcedure.query(async () => {
+      return await db.getAllInvitations();
+    }),
+
+    // Admin: Get invitation statistics
+    getStats: adminProcedure.query(async () => {
+      return await db.getInvitationStats();
+    }),
+
+    // Admin: Create new invitation
+    create: adminProcedure
+      .input(z.object({
+        email: z.string().email(),
+        expiresInDays: z.number().optional().default(7),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const result = await db.createInvitation({
+          email: input.email,
+          invitedBy: ctx.user.id,
+          expiresInDays: input.expiresInDays,
+        });
+
+        // TODO: Send invitation email here
+        // For now, return the invitation link
+        const invitationUrl = `${ctx.req.protocol}://${ctx.req.headers.host}/invite/${result.token}`;
+
+        return {
+          success: true,
+          invitationUrl,
+          token: result.token,
+        };
+      }),
+
+    // Admin: Delete invitation
+    delete: adminProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteInvitation(input.id);
+        return { success: true };
+      }),
+
+    // Public: Get invitation details by token
+    getByToken: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .query(async ({ input }) => {
+        const invitation = await db.getInvitationByToken(input.token);
+        
+        if (!invitation) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Invitation not found' });
+        }
+
+        // Check if expired
+        if (new Date(invitation.expiresAt) < new Date()) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invitation has expired' });
+        }
+
+        // Check if already accepted
+        if (invitation.status === 'accepted') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invitation already accepted' });
+        }
+
+        return invitation;
+      }),
+
+    // Public: Accept invitation
+    accept: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .mutation(async ({ input }) => {
+        const invitation = await db.getInvitationByToken(input.token);
+        
+        if (!invitation) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Invitation not found' });
+        }
+
+        // Check if expired
+        if (new Date(invitation.expiresAt) < new Date()) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invitation has expired' });
+        }
+
+        // Check if already accepted
+        if (invitation.status === 'accepted') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invitation already accepted' });
+        }
+
+        await db.acceptInvitation(input.token);
+        
+        return { success: true, email: invitation.email };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

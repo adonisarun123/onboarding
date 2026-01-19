@@ -85,7 +85,7 @@ export default function AdminPanel() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         {/* Quick Actions */}
-        <div className="grid gap-4 md:grid-cols-2 mb-8">
+        <div className="grid gap-4 md:grid-cols-3 mb-8">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -97,6 +97,21 @@ export default function AdminPanel() {
             <CardContent>
               <Button asChild className="w-full">
                 <Link href="/admin/analytics">View Analytics</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                User Invitations
+              </CardTitle>
+              <CardDescription>Invite new employees to access the handbook</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild className="w-full">
+                <Link href="/admin/invitations">Manage Invitations</Link>
               </Button>
             </CardContent>
           </Card>
